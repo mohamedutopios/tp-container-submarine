@@ -1,0 +1,7 @@
+-----BEGIN CERTIFICATE-----
+# PLACEHOLDER — Remplacer par le certificat CA Seanergy réel.
+# Utilisé dans le Containerfile pour importer dans le keystore JVM :
+#   keytool -import -alias nexus -file seanergy-ca.crt \
+#           -keystore $JAVA_HOME/lib/security/cacerts \
+#           -storepass changeit -noprompt
+-----END CERTIFICATE-----

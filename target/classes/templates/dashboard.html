@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUBMARINE MONITORING — S621 AMÉTHYSTE</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+
+<div class="app">
+
+    <!-- ══════════════════════════════════════════════════════
+         HEADER
+    ═══════════════════════════════════════════════════════ -->
+    <header>
+        <div class="header-left">
+            <span class="logo">◈ SEANERGY</span>
+            <span class="submarine-id"
+                  th:text="${status.submarineId}">SNA-S621</span>
+        </div>
+
+        <div class="header-center">
+            <span class="mission-label">Mission en cours</span>
+            <span class="mission-name" id="mission-name"
+                  th:text="${status.missionName}">---</span>
+        </div>
+
+        <div class="header-right">
+            <span id="alert-count" style="font-family:monospace;font-size:12px;"></span>
+
+            <span id="status-badge"
+                  th:class="'status-badge ' + ${status.globalStatus}"
+                  th:text="${status.globalStatus}">NOMINAL</span>
+
+            <span class="clock" id="clock">00:00:00</span>
+        </div>
+    </header>
+
+    <!-- ══════════════════════════════════════════════════════
+         GRILLE PRINCIPALE
+    ═══════════════════════════════════════════════════════ -->
+    <div class="dashboard-grid">
+
+        <!-- ── PANEL NAV (col 1, row 1) ──────────────────── -->
+        <div class="panel panel-nav">
+            <div class="panel-header">
+                <span class="panel-icon">🧭</span>
+                <span class="panel-title">Navigation</span>
+            </div>
+            <div class="panel-body">
+                <!-- Boussole -->
+                <div class="compass-container">
+                    <div class="compass">
+                        <div class="compass-ring">
+                            <!-- Graduations -->
+                            <div class="compass-tick major" style="transform: rotate(0deg)"></div>
+                            <div class="compass-tick" style="transform: rotate(30deg)"></div>
+                            <div class="compass-tick" style="transform: rotate(60deg)"></div>
+                            <div class="compass-tick major" style="transform: rotate(90deg)"></div>
+                            <div class="compass-tick" style="transform: rotate(120deg)"></div>
+                            <div class="compass-tick" style="transform: rotate(150deg)"></div>
+                            <div class="compass-tick major" style="transform: rotate(180deg)"></div>
+                            <div class="compass-tick" style="transform: rotate(210deg)"></div>
+                            <div class="compass-tick" style="transform: rotate(240deg)"></div>
+                            <div class="compass-tick major" style="transform: rotate(270deg)"></div>
+                            <div class="compass-tick" style="transform: rotate(300deg)"></div>
+                            <div class="compass-tick" style="transform: rotate(330deg)"></div>
+                            <!-- Labels -->
+                            <span class="compass-label N">N</span>
+                            <span class="compass-label S">S</span>
+                            <span class="compass-label E">E</span>
+                            <span class="compass-label W">W</span>
+                            <!-- Aiguille -->
+                            <div class="compass-needle" id="compass-needle"
+                                 th:style="'transform: rotate(' + ${status.heading} + 'deg)'">
+                                <div class="needle-north"></div>
+                                <div class="needle-south"></div>
+                            </div>
+                            <div class="compass-center"></div>
+                        </div>
+                    </div>
+                    <div class="compass-heading-display" id="compass-heading"
+                         th:text="${#numbers.formatDecimal(status.heading,1,0)} + '°'">045°</div>
+                </div>
+
+                <!-- Vitesse + Mode -->
+                <div class="nav-info-row">
+                    <div class="nav-chip">
+                        <span class="nav-chip-label">VITESSE</span>
+                        <span class="nav-chip-val" id="speed-value"
+                              th:text="${#numbers.formatDecimal(status.speed,1,1)} + ' kts'">12.5 kts</span>
+                    </div>
+                    <div class="nav-chip">
+                        <span class="nav-chip-label">MODE</span>
+                        <span class="nav-chip-val" id="nav-mode"
+                              th:text="${status.navigationMode}">AUTO</span>
+                    </div>
+                </div>
+
+                <!-- Coordonnées -->
+                <div class="gauge-row">
+                    <div class="gauge-header">
+                        <span class="gauge-label">LATITUDE</span>
+                        <span class="gauge-val" id="lat-value"
+                              th:text="${#numbers.formatDecimal(status.latitude,1,4)} + '° N'">--</span>
+                    </div>
+                </div>
+                <div class="gauge-row">
+                    <div class="gauge-header">
+                        <span class="gauge-label">LONGITUDE</span>
+                        <span class="gauge-val" id="lon-value"
+                              th:text="${#numbers.formatDecimal(status.longitude,1,4)} + '° E'">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── PANEL PROFONDEUR (col 1, row 2) ───────────── -->
+        <div class="panel panel-depth">
+            <div class="panel-header">
+                <span class="panel-icon">⬇</span>
+                <span class="panel-title">Profondeur</span>
+            </div>
+            <div class="panel-body">
+                <div class="depth-display">
+                    <div>
+                        <span class="depth-number" id="depth-number"
+                              th:text="${#numbers.formatDecimal(status.depth,1,1)}">250.0</span>
+                        <span class="depth-unit">MÈTRES</span>
+                    </div>
+
+                    <div class="depth-bar-container" style="width:100%">
+                        <div class="depth-bar-track">
+                            <div class="depth-bar-fill" id="depth-bar"
+                                 th:style="'width:' + ${status.depthPercent} + '%'"></div>
+                        </div>
+                        <div class="depth-bar-labels">
+                            <span>0 m</span>
+                            <span id="depth-pct-label"
+                                  th:text="${status.depthPercent} + '% max'">--</span>
+                            <span th:text="${status.maxDepth} + ' m'">500 m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pression coque -->
+                <div class="gauge-row">
+                    <div class="gauge-header">
+                        <span class="gauge-label">PRESSION COQUE</span>
+                        <span class="gauge-val" id="hull-val"
+                              th:text="${#numbers.formatDecimal(status.hullPressure,1,2)} + ' bar'">--</span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-fill" id="hull-bar"
+                             th:style="'width:' + ${#numbers.formatDecimal(status.hullPressure/50*100,1,0)} + '%'"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── PANEL SONAR CENTRAL (col 2, rows 1-2) ──────── -->
+        <div class="panel panel-sonar">
+            <div class="panel-header">
+                <span class="panel-icon">📡</span>
+                <span class="panel-title">Sonar &amp; Tactique</span>
+                <span style="margin-left:auto;font-family:monospace;font-size:10px;color:var(--text-dim)"
+                      id="sonar-status"
+                      th:text="${status.sonarActive ? 'ACTIF' : 'INACTIF'}">ACTIF</span>
+                <span style="font-size:10px;color:var(--text-sec);margin-left:8px">|</span>
+                <span style="font-family:monospace;font-size:10px;color:var(--text-sec)"
+                      id="sonar-range"
+                      th:text="${status.sonarRange} + ' m'">1500 m</span>
+            </div>
+            <div class="panel-body sonar-center-panel">
+
+                <!-- Métriques top -->
+                <div class="sonar-top-metrics">
+                    <div class="metric">
+                        <span class="metric-label">VITESSE</span>
+                        <span class="metric-value" id="speed-value2"
+                              th:text="${#numbers.formatDecimal(status.speed,1,1)}">12.5</span>
+                        <span class="metric-unit">nœuds</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">CAP</span>
+                        <span class="metric-value" id="heading-value"
+                              th:text="${#numbers.formatDecimal(status.heading,1,0)} + '°'">045°</span>
+                        <span class="metric-unit">degrés</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">TORPILLES</span>
+                        <span class="metric-value" id="torpedoes"
+                              th:text="${status.torpedoesLoaded} + '/' + ${status.torpedoesTotal}">4/12</span>
+                        <span class="metric-unit">chargées/total</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">ARMEMENT</span>
+                        <span class="metric-value"
+                              id="weapons-armed"
+                              th:text="${status.weaponSystemsArmed ? '⚠ ARMÉ' : 'SÉCURISÉ'}"
+                              th:style="${status.weaponSystemsArmed ? 'color:var(--red)' : 'color:var(--green)'}">SÉCURISÉ</span>
+                        <span class="metric-unit">état</span>
+                    </div>
+                </div>
+
+                <!-- Écran sonar SVG -->
+                <div class="sonar-visual">
+                    <svg id="sonar-svg" class="sonar-canvas" viewBox="0 0 200 200">
+                        <!-- Fond -->
+                        <circle cx="100" cy="100" r="95" fill="#020c14" stroke="#0d3a5c" stroke-width="1"/>
+
+                        <!-- Cercles de distance -->
+                        <circle cx="100" cy="100" r="25"  fill="none" stroke="#0d3a5c" stroke-width="0.5"/>
+                        <circle cx="100" cy="100" r="50"  fill="none" stroke="#0d3a5c" stroke-width="0.5"/>
+                        <circle cx="100" cy="100" r="70"  fill="none" stroke="#0d3a5c" stroke-width="0.5"/>
+                        <circle cx="100" cy="100" r="85"  fill="none" stroke="#0a2840" stroke-width="1"/>
+
+                        <!-- Lignes de cap -->
+                        <line x1="100" y1="5"   x2="100" y2="195" stroke="#0d3a5c" stroke-width="0.5"/>
+                        <line x1="5"   y1="100" x2="195" y2="100" stroke="#0d3a5c" stroke-width="0.5"/>
+                        <line x1="34"  y1="34"  x2="166" y2="166" stroke="#071828" stroke-width="0.5"/>
+                        <line x1="166" y1="34"  x2="34"  y2="166" stroke="#071828" stroke-width="0.5"/>
+
+                        <!-- Étiquettes distance -->
+                        <text x="103" y="78"  fill="#2a5a78" font-size="7" font-family="Courier New">25%</text>
+                        <text x="103" y="53"  fill="#2a5a78" font-size="7" font-family="Courier New">50%</text>
+                        <text x="103" y="33"  fill="#2a5a78" font-size="7" font-family="Courier New">70%</text>
+
+                        <!-- Balayage sonar -->
+                        <g id="sonar-sweep-line" class="sonar-sweep">
+                            <defs>
+                                <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%" stop-color="#00d4d4" stop-opacity="0.6"/>
+                                    <stop offset="100%" stop-color="#00d4d4" stop-opacity="0"/>
+                                </linearGradient>
+                                <mask id="sweepMask">
+                                    <path d="M100,100 L100,15 A85,85 0 0,1 185,100 Z" fill="white"/>
+                                </mask>
+                            </defs>
+                            <!-- Ligne de balayage -->
+                            <line x1="100" y1="100" x2="100" y2="15" stroke="#00d4d4" stroke-width="1.5"
+                                  style="filter:drop-shadow(0 0 3px #00d4d4)"/>
+                            <!-- Arc vert trailing -->
+                            <path d="M100,100 L100,15 A85,85 0 0,1 185,100 Z"
+                                  fill="rgba(0,212,212,0.06)" stroke="none"/>
+                        </g>
+
+                        <!-- Centre -->
+                        <circle cx="100" cy="100" r="4" fill="#00d4d4"
+                                style="filter:drop-shadow(0 0 4px #00d4d4)"/>
+
+                        <!-- Labels cardinaux -->
+                        <text x="97"  y="12"  fill="#007a7a" font-size="9" font-family="Courier New" font-weight="bold">N</text>
+                        <text x="97"  y="196" fill="#007a7a" font-size="9" font-family="Courier New" font-weight="bold">S</text>
+                        <text x="188" y="103" fill="#007a7a" font-size="9" font-family="Courier New" font-weight="bold">E</text>
+                        <text x="3"   y="103" fill="#007a7a" font-size="9" font-family="Courier New" font-weight="bold">W</text>
+                    </svg>
+                </div>
+
+                <!-- Tableau contacts -->
+                <div class="sonar-contacts-section">
+                    <table class="contact-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>TYPE</th>
+                                <th>RELÈVEMENT</th>
+                                <th>DISTANCE</th>
+                                <th>MENACE</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sonar-contacts-body">
+                            <tr th:each="c : ${status.sonarContacts}">
+                                <td th:text="${c.id}">C001</td>
+                                <td th:text="${c.type}">SURFACE</td>
+                                <td th:text="${#numbers.formatDecimal(c.bearing,1,0)} + '°'">045°</td>
+                                <td th:text="${#numbers.formatDecimal(c.distance/1000,1,1)} + ' km'">2.3 km</td>
+                                <td th:text="${c.threat}"
+                                    th:class="'threat-' + ${c.threat}">NONE</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ── PANEL ALERTES (col 3, row 1) ──────────────── -->
+        <div class="panel panel-alerts">
+            <div class="panel-header">
+                <span class="panel-icon">⚠</span>
+                <span class="panel-title">Alertes Systèmes</span>
+                <span style="margin-left:auto;font-family:monospace;font-size:10px"
+                      th:text="'(' + ${status.alertCount} + ')'"
+                      th:style="${status.criticalAlertCount > 0 ? 'color:var(--red)' : 'color:var(--text-dim)'}">
+                    (0)
+                </span>
+            </div>
+            <div class="panel-body" style="padding:8px">
+                <div class="alert-list" id="alert-list">
+                    <div th:if="${#lists.isEmpty(status.activeAlerts)}" class="no-alerts">
+                        ✔ AUCUNE ALERTE ACTIVE
+                    </div>
+                    <div th:each="alert : ${status.activeAlerts}"
+                         th:class="'alert-item ' + ${alert.severity}">
+                        <div class="alert-dot"></div>
+                        <div class="alert-content">
+                            <div class="alert-code"
+                                 th:text="'[' + ${alert.code} + '] — ' + ${alert.system}"></div>
+                            <div class="alert-msg" th:text="${alert.message}"></div>
+                        </div>
+                        <div class="alert-time" th:text="${alert.time}"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── PANEL SYSTÈMES (col 3, row 2) ─────────────── -->
+        <div class="panel panel-systems">
+            <div class="panel-header">
+                <span class="panel-icon">⚙</span>
+                <span class="panel-title">Systèmes Vitaux</span>
+            </div>
+            <div class="panel-body">
+
+                <!-- Réacteur -->
+                <div style="display:flex;align-items:center;gap:12px">
+                    <div class="reactor-display" style="flex:0 0 auto">
+                        <div class="reactor-ring">
+                            <svg viewBox="0 0 80 80">
+                                <circle cx="40" cy="40" r="30" fill="none"
+                                        stroke="#071828" stroke-width="8"/>
+                                <circle id="reactor-circle" cx="40" cy="40" r="30"
+                                        fill="none" stroke="var(--teal)"
+                                        stroke-width="8" stroke-linecap="round"
+                                        stroke-dasharray="0 188.5"
+                                        transform="rotate(-90 40 40)"
+                                        style="transition: stroke-dasharray 0.6s ease, stroke 0.3s;"
+                                        th:style="'stroke-dasharray:' + ${status.reactorPower * 1.885} + ' 188.5; transform: rotate(-90deg); transform-origin: 40px 40px;'"/>
+                            </svg>
+                            <div class="reactor-power-text">
+                                <span class="reactor-pct" id="reactor-power"
+                                      th:text="${status.reactorPower}">72</span>
+                                <span class="reactor-pct-label">%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+                        <div class="gauge-row">
+                            <div class="gauge-header">
+                                <span class="gauge-label">RÉACTEUR</span>
+                                <span class="gauge-val" id="reactor-status"
+                                      th:text="${status.reactorStatus}"
+                                      th:style="${status.reactorStatus == 'NOMINAL' ? 'color:var(--green)' : 'color:var(--yellow)'}">NOMINAL</span>
+                            </div>
+                            <div class="gauge-track">
+                                <div id="reactor-bar" class="gauge-fill"
+                                     th:style="'width:' + ${status.reactorPower} + '%'"></div>
+                            </div>
+                        </div>
+                        <div class="gauge-row">
+                            <div class="gauge-header">
+                                <span class="gauge-label">TEMP. CIRCUIT</span>
+                                <span class="gauge-val" id="coolant-temp"
+                                      th:text="${#numbers.formatDecimal(status.coolantTemp,1,1)} + ' °C'">287°C</span>
+                            </div>
+                        </div>
+                        <div class="gauge-row">
+                            <div class="gauge-header">
+                                <span class="gauge-label">TURBINE</span>
+                                <span class="gauge-val" id="turbine-rpm"
+                                      th:text="${#numbers.formatInteger(status.turbineRpm,1,'COMMA')} + ' rpm'">3024</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Atmosphère -->
+                <div class="gauge-row">
+                    <div class="gauge-header">
+                        <span class="gauge-label">O₂</span>
+                        <span class="gauge-val" id="o2-val"
+                              th:text="${#numbers.formatDecimal(status.oxygenLevel,1,2)} + ' %'">20.80 %</span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-fill ok" id="o2-bar"
+                             th:style="'width:' + ${status.oxygenLevel / 21.0 * 100} + '%'"></div>
+                    </div>
+                </div>
+
+                <div class="gauge-row">
+                    <div class="gauge-header">
+                        <span class="gauge-label">CO₂</span>
+                        <span class="gauge-val" id="co2-val"
+                              th:text="${#numbers.formatDecimal(status.co2Level,1,3)} + ' %'">0.420 %</span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-fill" id="co2-bar"
+                             th:style="'width:' + ${status.co2Level / 1.5 * 100} + '%'"></div>
+                    </div>
+                </div>
+
+                <!-- Température & Humidité -->
+                <div class="gauge-row">
+                    <div class="gauge-header">
+                        <span class="gauge-label">TEMP. INTERNE</span>
+                        <span class="gauge-val" id="temp-val"
+                              th:text="${#numbers.formatDecimal(status.internalTemp,1,1)} + ' °C'">21.5 °C</span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-fill" id="temp-bar"
+                             th:style="'width:' + ${(status.internalTemp - 15) / 20 * 100} + '%'"></div>
+                    </div>
+                </div>
+
+                <div class="gauge-row">
+                    <div class="gauge-header">
+                        <span class="gauge-label">HUMIDITÉ</span>
+                        <span class="gauge-val" id="humidity-val"
+                              th:text="${#numbers.formatDecimal(status.humidity,1,1)} + ' %'">55.0 %</span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-fill" id="humidity-bar"
+                             th:style="'width:' + ${status.humidity} + '%'"></div>
+                    </div>
+                </div>
+
+                <!-- Énergie -->
+                <div class="gauge-row">
+                    <div class="gauge-header">
+                        <span class="gauge-label">BATTERIE (<span id="power-source"
+                              th:text="${status.powerSource}">REACTOR</span>)</span>
+                        <span class="gauge-val" id="battery-val"
+                              th:text="${status.batteryLevel} + ' %'">87 %</span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-fill ok" id="battery-bar"
+                             th:style="'width:' + ${status.batteryLevel} + '%'"></div>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:8px">
+                    <div class="nav-chip" style="flex:1">
+                        <span class="nav-chip-label">CONSOMMATION</span>
+                        <span class="nav-chip-val" id="power-cons"
+                              th:text="${#numbers.formatDecimal(status.powerConsumption,1,1)} + ' kW'">--</span>
+                    </div>
+                    <div class="nav-chip" style="flex:1">
+                        <span class="nav-chip-label">PRODUCTION</span>
+                        <span class="nav-chip-val" id="power-gen"
+                              th:text="${#numbers.formatDecimal(status.powerGeneration,1,1)} + ' kW'">--</span>
+                    </div>
+                </div>
+
+                <!-- Communications -->
+                <div class="comm-indicator">
+                    <div class="comm-dot" id="comm-dot"
+                         th:class="'comm-dot ' + ${status.commStatus}"></div>
+                    <span style="font-family:monospace;font-size:11px" id="comm-status"
+                          th:text="${status.commStatus}">CONNECTED</span>
+                    <span style="margin-left:auto;font-size:10px;color:var(--text-dim)">
+                        Dernier contact :
+                        <span id="last-contact" th:text="${status.lastContact}">--:--:--</span>
+                    </span>
+                </div>
+
+                <div class="gauge-row">
+                    <div class="gauge-header">
+                        <span class="gauge-label">SIGNAL</span>
+                        <span class="gauge-val" id="signal-val"
+                              th:text="${status.signalStrength} + ' %'">80 %</span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-fill" id="signal-bar"
+                             th:style="'width:' + ${status.signalStrength} + '%'"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div><!-- /dashboard-grid -->
+</div><!-- /app -->
+
+<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>
